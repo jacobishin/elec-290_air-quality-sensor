@@ -266,14 +266,16 @@
     color: #778783;
     font-variant-numeric: tabular-nums;
   }
-
+  .gas.alert { background: #fdecea; border-color: var(--danger); }
+  .gas.alert b { color: var(--danger); }
+  td.alert { background: #fdecea; color: var(--danger); font-weight: 600; }
   /* Recent readings table */
   .scroll {
     overflow-x: auto;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 10px;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    box-shadow: 0 1px 2px rgba(16, 11, 11, 0.02);
   }
 
   table {
@@ -323,7 +325,26 @@
     margin: 12px 0 16px;
     overflow: hidden;
   }
-
+  .map-wrap { display: flex; gap: 16px; align-items: flex-start; }
+  .map-wrap #map { flex: 1; min-width: 0; }
+  #legend {
+  flex: none;
+  width: 230px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 12px 0 16px;
+  font-size: 0.88rem;
+  }
+  .legend-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+  .legend-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+  .legend-ring { width: 14px; height: 14px; border-radius: 50%; flex: none; border: 3px solid #000; box-sizing: border-box; }
+  #legend small { display: block; margin-top: 10px; color: var(--muted); }
+  @media (max-width: 640px) {
+  .map-wrap { flex-direction: column; }
+  #legend { width: auto; }
+}
   #publish-box {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -388,7 +409,10 @@
 <section id="view-map" hidden>
   <p>Readings published by users. No login needed to view.</p>
   <p id="selected-reading-status"></p>
-  <div id="map"></div>
+  <div class="map-wrap">
+    <div id="map"></div>
+    <div id="legend"></div>
+  </div>
   <div id="publish-box" hidden>
     <p>To add yours: click the map to drop a pin, type the place name, then publish your latest reading.</p>
     <input id="place" placeholder="Place name (e.g. Stauffer Library)">
@@ -486,6 +510,25 @@ function description(r) {
   const parts = [describeCO(g.CO), describeCO2(g.CO2)].filter(Boolean);
   return parts.length ? word + ": " + parts.join("; ") : word;
 }
+function buildLegend() {
+  const box = $("legend");
+  box.replaceChildren(el("b", "Air quality"));
+  Object.keys(GRADE_COLORS).forEach((g) => {
+    const row = el("div", undefined, "legend-row");
+    const dot = el("span", undefined, "legend-dot");
+    dot.style.background = GRADE_COLORS[g];
+    row.append(dot, el("span", g + ": " + (GRADE_WORDS[g] || "")));
+    box.append(row);
+  });
+  const unknown = el("div", undefined, "legend-row");
+  const grey = el("span", undefined, "legend-dot");
+  grey.style.background = "#555";
+  unknown.append(grey, el("span", "No grade"));
+  const ring = el("div", undefined, "legend-row");
+  ring.append(el("span", undefined, "legend-ring"), el("span", "Your pin"));
+  box.append(unknown, ring, el("small", "Each dot is a published reading. Click one for details."));
+}
+buildLegend();
 let deviceId = null, latest = null, unsub = null, registering = false;
 let selectedReading = null;
 let map = null, pin = null, markers = null;
