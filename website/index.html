@@ -266,6 +266,10 @@
     color: #778783;
     font-variant-numeric: tabular-nums;
   }
+  .gas.good { background: #eaf5ec; border-color: #7fb68a; }
+  .gas.good b { color: #1f6b34; }
+  .gas.bad { background: #fdecea; border-color: var(--danger); }
+  .gas.bad b { color: var(--danger); }
   .gas.alert { background: #fdecea; border-color: var(--danger); }
   .gas.alert b { color: var(--danger); }
   td.alert { background: #fdecea; color: var(--danger); font-weight: 600; }
@@ -475,7 +479,11 @@ function fmtTime(ts) { return ts ? ts.toDate().toLocaleString() : ""; }
 
 const GRADE_WORDS = {A: "Amazing", B: "Good", C: "Moderate", D: "Dangerous", F: "Immediately Dangerous"};
 const GRADED = ["CO", "CO2"];
-
+const BAD_RATIO = 1;   // reading / baseline at or above this = red; below = green
+function tintFor(key, x) {
+  if (!GRADED.includes(key) || !x || !x.baseline) return "";
+  return x.value / x.baseline >= BAD_RATIO ? " bad" : " good";
+}
 function gradeFrom(gases) {
   const ratios = Object.entries(gases)
           .filter(([key, x]) => GRADED.includes(key) && x.baseline)
@@ -634,7 +642,7 @@ function renderLatest() {
   GASES.forEach((g) => {
     const r = (latest.gases || {})[g.key];
     if (!r) return;
-    const card = el("div", undefined, "gas");
+    const card = el("div", undefined, "gas" + tintFor(g.key, r));
     card.append(el("span", g.label), el("b", r.value + " " + g.unit));
     card.append(el("small", "baseline " + r.baseline + " (" + (r.value / r.baseline).toFixed(1) + "x)"));
     grid.append(card);
